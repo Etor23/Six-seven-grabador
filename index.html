@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Everything runs locally. MediaPipe ships usage telemetry with no opt-out
+      (odml.pa.googleapis.com); connect-src 'self' keeps any request from leaving the machine.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
+    <link rel="icon" href="data:," />
+    <title>Grabador 67</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e0f12;
+        --panel: #17191e;
+        --line: #2a2d35;
+        --text: #eceef2;
+        --muted: #9aa0ab;
+        --accent: #3dffa2;
+        --danger: #ff5a5a;
+        --warn: #ffb020;
+        font-family: system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+      }
+      main {
+        flex: 1;
+        min-width: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      aside {
+        width: 360px;
+        flex: none;
+        overflow-y: auto;
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+      p {
+        margin: 0;
+        line-height: 1.45;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      form,
+      #review {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        font-size: 15px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 10px;
+      }
+      input:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        display: contents;
+      }
+      #instructions {
+        background: var(--bg);
+        border-left: 3px solid var(--accent);
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 15px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #06210f;
+        padding: 12px;
+        font-size: 17px;
+      }
+      button.primary.recording {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #fff;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+      }
+      .row button {
+        flex: 1;
+      }
+      #status:empty,
+      #saved:empty {
+        display: none;
+      }
+      #status {
+        color: var(--warn);
+        font-size: 14px;
+      }
+      #review {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      #review[hidden] {
+        display: none;
+      }
+      #warnings {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--warn);
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      #warnings:empty {
+        display: none;
+      }
+      #saved {
+        color: var(--accent);
+        font-size: 14px;
+      }
+      details {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      details ul {
+        padding-left: 18px;
+        margin: 8px 0 0;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </main>
+    <aside>
+      <h1>Grabador 67</h1>
+      <p class="muted">
+        Grábate haciendo six sevens para entrenar el contador. Solo se guardan los puntos del
+        cuerpo, nunca video ni fotos.
+      </p>
+
+      <form id="setup" autocomplete="off">
+        <fieldset id="setup-fields">
+          <label>
+            Tu alias
+            <input id="alias" maxlength="20" placeholder="ej. dani" />
+          </label>
+          <label>
+            Cámara
+            <select id="camera"></select>
+          </label>
+          <label>
+            ¿Qué cámara es?
+            <input id="camera-note" maxlength="80" placeholder="ej. webcam de laptop HP, Logitech C920" />
+          </label>
+          <label>
+            Luz
+            <select id="lighting">
+              <option value="buena">Buena</option>
+              <option value="regular">Regular</option>
+              <option value="poca">Poca</option>
+            </select>
+          </label>
+          <label>
+            Qué vas a grabar
+            <select id="scenario"></select>
+          </label>
+        </fieldset>
+        <p id="instructions"></p>
+      </form>
+
+      <button id="record" class="primary" type="button" disabled>Grabar (R)</button>
+      <p id="status" role="status"></p>
+
+      <section id="review" hidden>
+        <h2>¿Cómo salió?</h2>
+        <p id="summary" class="muted"></p>
+        <ul id="warnings"></ul>
+        <label>
+          ¿Cuántos six sevens hiciste?
+          <input id="hand-count" type="number" min="0" max="999" inputmode="numeric" />
+        </label>
+        <p class="muted">Si perdiste la cuenta, descarta y repite.</p>
+        <div class="row">
+          <button id="save" class="primary" type="button">Descargar</button>
+          <button id="discard" type="button">Descartar</button>
+        </div>
+      </section>
+
+      <p id="saved"></p>
+
+      <details>
+        <summary>Consejos</summary>
+        <ul>
+          <li>Párate a 2–3 m. Deben verse tu cara, tus hombros y tu cadera todo el tiempo.</li>
+          <li>Solo una persona frente a la cámara.</li>
+          <li>Al presionar Grabar tienes 5 s para ponerte en posición. Al terminar, regresa y presiona Detener (o la tecla R).</li>
+          <li>Los escenarios que "no cuentan" son igual de importantes que los normales.</li>
+          <li>Si tienes otra cámara (otra laptop, una webcam externa), repítelo con ella.</li>
+          <li>Los archivos se guardan en tu carpeta de Descargas. Mándalos a quien te pasó este proyecto.</li>
+        </ul>
+      </details>
+    </aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

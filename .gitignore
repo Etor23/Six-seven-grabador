@@ -1,0 +1,12 @@
+node_modules/
+dist/
+# Copiado desde node_modules por scripts/copy-mediapipe-wasm.mjs
+public/mediapipe/wasm/
+# Grabaciones descargadas que alguien deje dentro del proyecto por error
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+*.local
+*.log
+.DS_Store
